@@ -1,0 +1,809 @@
+===== REMOTES =====
+origin	https://github.com/mike111769/FFmpegKit-ONN.git (fetch)
+origin	https://github.com/mike111769/FFmpegKit-ONN.git (push)
+upstream	https://github.com/ffmpegkit-maintained/ffmpeg.git (fetch)
+upstream	DISABLED (push)
+
+===== COMPLETE BUILD.GRADLE DIFF =====
+diff --git a/android-8.1-lts/android/ffmpeg-kit-android-lib/build.gradle b/android-8.1-lts/android/ffmpeg-kit-android-lib/build.gradle
+index 078b46a..86fff46 100644
+--- a/android-8.1-lts/android/ffmpeg-kit-android-lib/build.gradle
++++ b/android-8.1-lts/android/ffmpeg-kit-android-lib/build.gradle
+@@ -1,4 +1,3 @@
+-// AUTO-GENERATED from tools/android/build.lts.gradle — do not edit directly
+ apply plugin: 'com.android.library'
+ apply plugin: 'com.vanniktech.maven.publish'
+ 
+@@ -12,7 +11,7 @@ android {
+     defaultConfig {
+         minSdk 16
+         targetSdk 35
+-        versionCode 160810
++        versionCode 210810
+         versionName "8.1.LTS"
+         project.archivesBaseName = "ffmpeg-kit"
+         consumerProguardFiles "consumer-rules.pro"
+@@ -48,25 +47,6 @@ android {
+ // Version passed from CI via -Ppublish.version; falls back to local-dev default.
+ def publishVersion = project.findProperty('publish.version') ?: '8.1.7'
+ 
+-// ⚠️ LA REVISION QUI A PRODUIT LE BINAIRE, et pourquoi elle n'est pas devinee.
+-//
+-// Les artefacts publies ici sont sous LGPL : un utilisateur doit pouvoir remonter du
+-// binaire a la source correspondante. Le bloc <scm> du POM nommait le DEPOT, jamais la
+-// REVISION -- donc retrouver ce qui a produit une version donnee demandait de deviner.
+-// Mesure du 2026-11-24 : un tiers a devine, est tombe sur le workflow du tier PAYANT, et
+-// en a conclu que le build publie desactivait x86_64 et tirait d'un cache prive. Aucun
+-// des deux n'est vrai du build libre. Voir ffmpegkit-maintained/ffmpeg#2.
+-//
+-// ⚠️ Et il n'a PAS de valeur par defaut, volontairement. Les tags de ce depot
+-// suivent trois conventions -- `7.1.6` nu, `v8.1.7`, `v8.1.9-lts-android` -- donc
+-// deduire le tag de la version ecrirait un <tag> faux pour la moitie des lignes. Un tag
+-// faux envoie le lecteur sur une revision qui n'est pas la sienne : c'est pire que pas
+-// de tag, parce qu'il a l'air d'une reponse.
+-//
+-// A passer au moment de publier :  -Ppublish.tag=<le tag exact>
+-def publishTag = project.findProperty('publish.tag')
+-
+-
+ // See the matching comment in tools/android/build.gradle - same
+ // vanniktech-auto-configures-singleVariant reasoning applies here.
+ mavenPublishing {
+@@ -79,7 +59,7 @@ mavenPublishing {
+         name = "ffmpeg / ffmpegkit / ffmpeg-kit — Android FFmpeg Library (8.1 LTS, Free)"
+         description = "Android FFmpeg library — 8.1 LTS line, Free tier. VP8/VP9 + AV1 encode/decode (libvpx, libaom, dav1d), Opus/Vorbis/Speex audio, software-only. Community-maintained fork of FFmpegKit (ffmpegkit / ffmpeg-kit). Paid tiers add H.264/H.265 encode, hardware codecs, TLS, OCR, Whisper transcription, SRT — see Project URL."
+         inceptionYear = "2026"
+-        url = "https://github.com/ffmpegkit-maintained/ffmpeg/releases"
++        url = "https://www.jokobee.com"
+ 
+         licenses {
+             license {
+@@ -102,631 +82,19 @@ mavenPublishing {
+             url = "https://github.com/ffmpegkit-maintained/ffmpeg"
+             connection = "scm:git:git://github.com/ffmpegkit-maintained/ffmpeg.git"
+             developerConnection = "scm:git:ssh://git@github.com/ffmpegkit-maintained/ffmpeg.git"
+-            // Ecrit seulement s'il a ete passe : voir le commentaire plus haut.
+-            if (publishTag) { tag = publishTag }
+-        }
+-    }
+-}
+-
+-// ── Redirect publications (search aliases: ffmpegkit-81, ffmpeg-kit-81) ───
+-// See the matching block in android-6.0-lts for the full rationale (prior
+-// attempt reverted for missing signatures; fixed here the same way).
+-tasks.register('redirectKitSourcesJar', Jar) { archiveBaseName = 'ffmpegkit-redirect-kit'; archiveClassifier = 'sources' }
+-tasks.register('redirectDashSourcesJar', Jar) { archiveBaseName = 'ffmpegkit-redirect-dash'; archiveClassifier = 'sources' }
+-tasks.register('redirectKitJavadocJar', Jar) { archiveBaseName = 'ffmpegkit-redirect-kit'; archiveClassifier = 'javadoc' }
+-tasks.register('redirectDashJavadocJar', Jar) { archiveBaseName = 'ffmpegkit-redirect-dash'; archiveClassifier = 'javadoc' }
+-tasks.register('redirectFreeSourcesJar', Jar) { archiveBaseName = 'ffmpegkit-redirect-free'; archiveClassifier = 'sources' }
+-tasks.register('redirectFreeJavadocJar', Jar) { archiveBaseName = 'ffmpegkit-redirect-free'; archiveClassifier = 'javadoc' }
+-
+-publishing {
+-    publications {
+-        // A legacy name, republished as a POM-only redirect so its users keep
+-        // getting updates.
+-        //
+-        // ffmpeg-kit-free-81 shipped a real AAR until 8.1.7, then no build.gradle produced it
+-        // any more. Anyone still on it is frozen: they will never see a newer version,
+-        // and -- this is the part that matters -- nothing tells them, because Gradle
+-        // and Android Studio only offer an upgrade when a newer version exists under
+-        // the SAME artifactId. A dead name is silent, not loud.
+-        //
+-        // Publishing it at every release fixes both halves: the IDE offers the bump,
+-        // and taking it resolves to `ffmpeg` of the same version with no code change.
+-        // Same mechanism as the ffmpegkit-81 / ffmpeg-kit-81 aliases above --
+-        // one gesture, one verb.
+-        mavenRedirectFree(MavenPublication) {
+-            groupId    = 'dev.ffmpegkit-maintained'
+-            artifactId = 'ffmpeg-kit-free-81'
+-            version    = publishVersion
+-            artifact(tasks.named('redirectFreeSourcesJar'))
+-            artifact(tasks.named('redirectFreeJavadocJar'))
+-            pom {
+-                name        = 'FFmpegKit Android 8.1 (legacy name: ffmpeg-kit-free-81 -> ffmpeg)'
+-                description = 'Legacy artifact name, kept publishing so existing users keep receiving updates. It resolves to dev.ffmpegkit-maintained:ffmpeg of the same version -- the 8.1 LTS Free tier, identical classes and packages. New projects should depend on dev.ffmpegkit-maintained:ffmpeg directly.'
+-                inceptionYear = '2026'
+-                url         = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                licenses {
+-                    license {
+-                        name         = 'GNU Lesser General Public License v3.0'
+-                        url          = 'https://github.com/ffmpegkit-maintained/ffmpeg/blob/main/LICENSE'
+-                        distribution = 'repo'
+-                    }
+-                }
+-                developers {
+-                    developer {
+-                        id   = 'jokobee'
+-                        name = 'Jokobee'
+-                        url  = 'https://www.jokobee.com'
+-                        email = 'contact@jokobee.com'
+-                    }
+-                }
+-                scm {
+-                    url                 = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                    connection          = 'scm:git:git://github.com/ffmpegkit-maintained/ffmpeg.git'
+-                    developerConnection = 'scm:git:ssh://git@github.com/ffmpegkit-maintained/ffmpeg.git'
+-                }
+-                withXml {
+-                    def dep = asNode().appendNode('dependencies').appendNode('dependency')
+-                    dep.appendNode('groupId',    'dev.ffmpegkit-maintained')
+-                    dep.appendNode('artifactId', 'ffmpeg')
+-                    dep.appendNode('version',    publishVersion)
+-                    dep.appendNode('scope',      'compile')
+-                    dep.appendNode('type',       'aar')
+-                }
+-            }
+-        }
+-
+-        mavenRedirectKit(MavenPublication) {
+-            groupId    = 'dev.ffmpegkit-maintained'
+-            artifactId = 'ffmpegkit-81'
+-            version    = publishVersion
+-            artifact(tasks.named('redirectKitSourcesJar'))
+-            artifact(tasks.named('redirectKitJavadocJar'))
+-            pom {
+-                name        = 'FFmpegKit Android 8.1 (alias: ffmpegkit-81 → ffmpeg)'
+-                description = 'Search alias on Maven Central. Use dev.ffmpegkit-maintained:ffmpeg in your project — same Android FFmpeg library (ffmpegkit / ffmpeg-kit maintained fork), 8.1 LTS line.'
+-                inceptionYear = '2026'
+-                url         = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                licenses {
+-                    license {
+-                        name         = 'GNU Lesser General Public License v3.0'
+-                        url          = 'https://github.com/ffmpegkit-maintained/ffmpeg/blob/main/LICENSE'
+-                        distribution = 'repo'
+-                    }
+-                }
+-                developers {
+-                    developer {
+-                        id   = 'jokobee'
+-                        name = 'Jokobee'
+-                        url  = 'https://www.jokobee.com'
+-                        email = 'contact@jokobee.com'
+-                    }
+-                }
+-                scm {
+-                    url                 = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                    connection          = 'scm:git:git://github.com/ffmpegkit-maintained/ffmpeg.git'
+-                    developerConnection = 'scm:git:ssh://git@github.com/ffmpegkit-maintained/ffmpeg.git'
+-                }
+-                withXml {
+-                    def dep = asNode().appendNode('dependencies').appendNode('dependency')
+-                    dep.appendNode('groupId',    'dev.ffmpegkit-maintained')
+-                    dep.appendNode('artifactId', 'ffmpeg')
+-                    dep.appendNode('version',    publishVersion)
+-                    dep.appendNode('scope',      'compile')
+-                    dep.appendNode('type',       'aar')
+-                }
+-            }
+-        }
+-        mavenRedirectDash(MavenPublication) {
+-            groupId    = 'dev.ffmpegkit-maintained'
+-            artifactId = 'ffmpeg-kit-81'
+-            version    = publishVersion
+-            artifact(tasks.named('redirectDashSourcesJar'))
+-            artifact(tasks.named('redirectDashJavadocJar'))
+-            pom {
+-                name        = 'FFmpegKit Android 8.1 (alias: ffmpeg-kit-81 → ffmpeg)'
+-                description = 'Search alias on Maven Central. Use dev.ffmpegkit-maintained:ffmpeg in your project — same Android FFmpeg library (ffmpegkit / ffmpeg-kit maintained fork), 8.1 LTS line.'
+-                inceptionYear = '2026'
+-                url         = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                licenses {
+-                    license {
+-                        name         = 'GNU Lesser General Public License v3.0'
+-                        url          = 'https://github.com/ffmpegkit-maintained/ffmpeg/blob/main/LICENSE'
+-                        distribution = 'repo'
+-                    }
+-                }
+-                developers {
+-                    developer {
+-                        id   = 'jokobee'
+-                        name = 'Jokobee'
+-                        url  = 'https://www.jokobee.com'
+-                        email = 'contact@jokobee.com'
+-                    }
+-                }
+-                scm {
+-                    url                 = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                    connection          = 'scm:git:git://github.com/ffmpegkit-maintained/ffmpeg.git'
+-                    developerConnection = 'scm:git:ssh://git@github.com/ffmpegkit-maintained/ffmpeg.git'
+-                }
+-                withXml {
+-                    def dep = asNode().appendNode('dependencies').appendNode('dependency')
+-                    dep.appendNode('groupId',    'dev.ffmpegkit-maintained')
+-                    dep.appendNode('artifactId', 'ffmpeg')
+-                    dep.appendNode('version',    publishVersion)
+-                    dep.appendNode('scope',      'compile')
+-                    dep.appendNode('type',       'aar')
+-                }
+-            }
+-        }
+-    }
+-}
+-
+-signing {
+-    sign(publishing.publications.mavenRedirectKit)
+-    sign(publishing.publications.mavenRedirectDash)
+-}
+-
+-// ── Arthenica-name alias publications: REAL distinct binaries, not redirects ──
+-// See the matching block in android-6.0-lts's build.gradle for the full
+-// rationale (project-ffmpeg-free-tier-expansion-plan memory).
+-tasks.register('httpsSourcesJar', Jar) {
+-    archiveBaseName = 'ffmpeg-kit-https'
+-    archiveClassifier = 'sources'
+-    from android.sourceSets.main.java.srcDirs
+-}
+-tasks.register('httpsJavadocJar', Jar) {
+-    archiveBaseName = 'ffmpeg-kit-https'
+-    archiveClassifier = 'javadoc'
+-}
+-tasks.register('httpsGplSourcesJar', Jar) {
+-    archiveBaseName = 'ffmpeg-kit-https-gpl'
+-    archiveClassifier = 'sources'
+-    from android.sourceSets.main.java.srcDirs
+-}
+-tasks.register('httpsGplJavadocJar', Jar) {
+-    archiveBaseName = 'ffmpeg-kit-https-gpl'
+-    archiveClassifier = 'javadoc'
+-}
+-
+-tasks.register('minSourcesJar', Jar) {
+-    archiveBaseName = 'ffmpeg-kit-min'
+-    archiveClassifier = 'sources'
+-    from android.sourceSets.main.java.srcDirs
+-}
+-tasks.register('minJavadocJar', Jar) {
+-    archiveBaseName = 'ffmpeg-kit-min'
+-    archiveClassifier = 'javadoc'
+-}
+-tasks.register('audioSourcesJar', Jar) {
+-    archiveBaseName = 'ffmpeg-kit-audio'
+-    archiveClassifier = 'sources'
+-    from android.sourceSets.main.java.srcDirs
+-}
+-tasks.register('audioJavadocJar', Jar) {
+-    archiveBaseName = 'ffmpeg-kit-audio'
+-    archiveClassifier = 'javadoc'
+-}
+-tasks.register('videoSourcesJar', Jar) {
+-    archiveBaseName = 'ffmpeg-kit-video'
+-    archiveClassifier = 'sources'
+-    from android.sourceSets.main.java.srcDirs
+-}
+-tasks.register('videoJavadocJar', Jar) {
+-    archiveBaseName = 'ffmpeg-kit-video'
+-    archiveClassifier = 'javadoc'
+-}
+-
+-tasks.register('fullSourcesJar', Jar) {
+-    archiveBaseName = 'ffmpeg-kit-full'
+-    archiveClassifier = 'sources'
+-    from android.sourceSets.main.java.srcDirs
+-}
+-tasks.register('fullJavadocJar', Jar) {
+-    archiveBaseName = 'ffmpeg-kit-full'
+-    archiveClassifier = 'javadoc'
+-}
+-tasks.register('fullGplSourcesJar', Jar) {
+-    archiveBaseName = 'ffmpeg-kit-full-gpl'
+-    archiveClassifier = 'sources'
+-    from android.sourceSets.main.java.srcDirs
+-}
+-tasks.register('fullGplJavadocJar', Jar) {
+-    archiveBaseName = 'ffmpeg-kit-full-gpl'
+-    archiveClassifier = 'javadoc'
+-}
+-tasks.register('minGplSourcesJar', Jar) {
+-    archiveBaseName = 'ffmpeg-kit-min-gpl'
+-    archiveClassifier = 'sources'
+-    from android.sourceSets.main.java.srcDirs
+-}
+-tasks.register('minGplJavadocJar', Jar) {
+-    archiveBaseName = 'ffmpeg-kit-min-gpl'
+-    archiveClassifier = 'javadoc'
+-}
+-
+-publishing {
+-    publications {
+-        mavenHttps(MavenPublication) {
+-            groupId    = 'dev.ffmpegkit-maintained'
+-            artifactId = 'ffmpeg-kit-https'
+-            version    = publishVersion
+-            artifact("${projectDir}/prebuilt-aars/ffmpeg-kit-https.aar") {
+-                extension = 'aar'
+-            }
+-            artifact(tasks.named('httpsSourcesJar'))
+-            artifact(tasks.named('httpsJavadocJar'))
+-            pom {
+-                name        = 'FFmpegKit Https — Maintained Drop-in Replacement (ffmpeg-kit for Android, SDK 35, 16 KB)'
+-                description = 'FFmpegKit / ffmpeg-kit, actively maintained. Drop-in replacement for com.arthenica:ffmpeg-kit-https (Arthenica\'s fork, retired April 2025) -- same com.arthenica.ffmpegkit API, just change the groupId. TLS/https:// URL support (gmp+gnutls). Android SDK 35, 16 KB page size, security-tracked. By Jokobee -- jokobee.com'
+-                inceptionYear = '2026'
+-                url         = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                licenses {
+-                    license {
+-                        name         = 'GNU Lesser General Public License v3.0'
+-                        url          = 'https://github.com/ffmpegkit-maintained/ffmpeg/blob/main/LICENSE'
+-                        distribution = 'repo'
+-                    }
+-                }
+-                developers {
+-                    developer {
+-                        id   = 'jokobee'
+-                        name = 'Jokobee'
+-                        url  = 'https://www.jokobee.com'
+-                        email = 'contact@jokobee.com'
+-                    }
+-                }
+-                scm {
+-                    url                 = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                    connection          = 'scm:git:git://github.com/ffmpegkit-maintained/ffmpeg.git'
+-                    developerConnection = 'scm:git:ssh://git@github.com/ffmpegkit-maintained/ffmpeg.git'
+-                }
+-            }
+-        }
+-        mavenHttpsGpl(MavenPublication) {
+-            groupId    = 'dev.ffmpegkit-maintained'
+-            artifactId = 'ffmpeg-kit-https-gpl'
+-            version    = publishVersion
+-            artifact("${projectDir}/prebuilt-aars/ffmpeg-kit-https-gpl.aar") {
+-                extension = 'aar'
+-            }
+-            artifact(tasks.named('httpsGplSourcesJar'))
+-            artifact(tasks.named('httpsGplJavadocJar'))
+-            pom {
+-                name        = 'FFmpegKit Https GPL — Maintained Drop-in Replacement (ffmpeg-kit for Android, SDK 35, 16 KB)'
+-                description = 'FFmpegKit / ffmpeg-kit, actively maintained. Drop-in replacement for com.arthenica:ffmpeg-kit-https-gpl (Arthenica\'s fork, retired April 2025) -- same com.arthenica.ffmpegkit API, just change the groupId. TLS/https:// URL support (gmp+gnutls) plus GPL encoders (x264/x265/xvidcore/vid.stab). GPL-3.0 -- copyleft applies to your app. Android SDK 35, 16 KB page size, security-tracked. By Jokobee -- jokobee.com'
+-                inceptionYear = '2026'
+-                url         = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                licenses {
+-                    license {
+-                        name         = 'GNU General Public License v3.0'
+-                        url          = 'https://github.com/ffmpegkit-maintained/ffmpeg/blob/main/LICENSE.GPLv3'
+-                        distribution = 'repo'
+-                    }
+-                }
+-                developers {
+-                    developer {
+-                        id   = 'jokobee'
+-                        name = 'Jokobee'
+-                        url  = 'https://www.jokobee.com'
+-                        email = 'contact@jokobee.com'
+-                    }
+-                }
+-                scm {
+-                    url                 = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                    connection          = 'scm:git:git://github.com/ffmpegkit-maintained/ffmpeg.git'
+-                    developerConnection = 'scm:git:ssh://git@github.com/ffmpegkit-maintained/ffmpeg.git'
+-                }
+-            }
+-        }
+-        mavenMin(MavenPublication) {
+-            groupId    = 'dev.ffmpegkit-maintained'
+-            artifactId = 'ffmpeg-kit-min'
+-            version    = publishVersion
+-            artifact("${projectDir}/prebuilt-aars/ffmpeg-kit-min.aar") {
+-                extension = 'aar'
+-            }
+-            artifact(tasks.named('minSourcesJar'))
+-            artifact(tasks.named('minJavadocJar'))
+-            pom {
+-                name        = 'FFmpegKit Min — Maintained Drop-in Replacement (ffmpeg-kit for Android, SDK 35, 16 KB)'
+-                description = 'FFmpegKit / ffmpeg-kit, actively maintained. Drop-in replacement for com.arthenica:ffmpeg-kit-min (Arthenica\'s fork, retired April 2025) -- same com.arthenica.ffmpegkit API, just change the groupId. No external codecs -- Android system MediaCodec only. Android SDK 35, 16 KB page size, security-tracked. By Jokobee -- jokobee.com'
+-                inceptionYear = '2026'
+-                url         = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                licenses {
+-                    license {
+-                        name         = 'GNU Lesser General Public License v3.0'
+-                        url          = 'https://github.com/ffmpegkit-maintained/ffmpeg/blob/main/LICENSE'
+-                        distribution = 'repo'
+-                    }
+-                }
+-                developers {
+-                    developer {
+-                        id   = 'jokobee'
+-                        name = 'Jokobee'
+-                        url  = 'https://www.jokobee.com'
+-                        email = 'contact@jokobee.com'
+-                    }
+-                }
+-                scm {
+-                    url                 = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                    connection          = 'scm:git:git://github.com/ffmpegkit-maintained/ffmpeg.git'
+-                    developerConnection = 'scm:git:ssh://git@github.com/ffmpegkit-maintained/ffmpeg.git'
+-                }
+-            }
+-        }
+-        mavenAudio(MavenPublication) {
+-            groupId    = 'dev.ffmpegkit-maintained'
+-            artifactId = 'ffmpeg-kit-audio'
+-            version    = publishVersion
+-            artifact("${projectDir}/prebuilt-aars/ffmpeg-kit-audio.aar") {
+-                extension = 'aar'
+-            }
+-            artifact(tasks.named('audioSourcesJar'))
+-            artifact(tasks.named('audioJavadocJar'))
+-            pom {
+-                name        = 'FFmpegKit Audio — Maintained Drop-in Replacement (ffmpeg-kit for Android, SDK 35, 16 KB)'
+-                description = 'FFmpegKit / ffmpeg-kit, actively maintained. Drop-in replacement for com.arthenica:ffmpeg-kit-audio (Arthenica\'s fork, retired April 2025) -- same com.arthenica.ffmpegkit API, just change the groupId. Audio codecs: lame, libilbc, libvorbis, opencore-amr, opus, shine, soxr, speex, twolame, vo-amrwbenc. Android SDK 35, 16 KB page size, security-tracked. By Jokobee -- jokobee.com'
+-                inceptionYear = '2026'
+-                url         = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                licenses {
+-                    license {
+-                        name         = 'GNU Lesser General Public License v3.0'
+-                        url          = 'https://github.com/ffmpegkit-maintained/ffmpeg/blob/main/LICENSE'
+-                        distribution = 'repo'
+-                    }
+-                }
+-                developers {
+-                    developer {
+-                        id   = 'jokobee'
+-                        name = 'Jokobee'
+-                        url  = 'https://www.jokobee.com'
+-                        email = 'contact@jokobee.com'
+-                    }
+-                }
+-                scm {
+-                    url                 = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                    connection          = 'scm:git:git://github.com/ffmpegkit-maintained/ffmpeg.git'
+-                    developerConnection = 'scm:git:ssh://git@github.com/ffmpegkit-maintained/ffmpeg.git'
+-                }
+-            }
+-        }
+-        mavenVideo(MavenPublication) {
+-            groupId    = 'dev.ffmpegkit-maintained'
+-            artifactId = 'ffmpeg-kit-video'
+-            version    = publishVersion
+-            artifact("${projectDir}/prebuilt-aars/ffmpeg-kit-video.aar") {
+-                extension = 'aar'
+-            }
+-            artifact(tasks.named('videoSourcesJar'))
+-            artifact(tasks.named('videoJavadocJar'))
+-            pom {
+-                name        = 'FFmpegKit Video — Maintained Drop-in Replacement (ffmpeg-kit for Android, SDK 35, 16 KB)'
+-                description = 'FFmpegKit / ffmpeg-kit, actively maintained. Drop-in replacement for com.arthenica:ffmpeg-kit-video (Arthenica\'s fork, retired April 2025) -- same com.arthenica.ffmpegkit API, just change the groupId. Video codecs: dav1d, fontconfig, freetype, fribidi, kvazaar, libass, libiconv, libtheora, libvpx, libwebp, snappy, zimg. Android SDK 35, 16 KB page size, security-tracked. By Jokobee -- jokobee.com'
+-                inceptionYear = '2026'
+-                url         = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                licenses {
+-                    license {
+-                        name         = 'GNU Lesser General Public License v3.0'
+-                        url          = 'https://github.com/ffmpegkit-maintained/ffmpeg/blob/main/LICENSE'
+-                        distribution = 'repo'
+-                    }
+-                }
+-                developers {
+-                    developer {
+-                        id   = 'jokobee'
+-                        name = 'Jokobee'
+-                        url  = 'https://www.jokobee.com'
+-                        email = 'contact@jokobee.com'
+-                    }
+-                }
+-                scm {
+-                    url                 = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                    connection          = 'scm:git:git://github.com/ffmpegkit-maintained/ffmpeg.git'
+-                    developerConnection = 'scm:git:ssh://git@github.com/ffmpegkit-maintained/ffmpeg.git'
+-                }
+-            }
+-        }
+-        mavenFull(MavenPublication) {
+-            groupId    = 'dev.ffmpegkit-maintained'
+-            artifactId = 'ffmpeg-kit-full'
+-            version    = publishVersion
+-            artifact("${projectDir}/prebuilt-aars/ffmpeg-kit-full.aar") {
+-                extension = 'aar'
+-            }
+-            artifact(tasks.named('fullSourcesJar'))
+-            artifact(tasks.named('fullJavadocJar'))
+-            pom {
+-                name        = 'FFmpegKit Full — Maintained Drop-in Replacement (ffmpeg-kit for Android, SDK 35, 16 KB)'
+-                description = 'FFmpegKit / ffmpeg-kit, actively maintained. Drop-in replacement for com.arthenica:ffmpeg-kit-full (Arthenica\'s fork, retired April 2025) -- same com.arthenica.ffmpegkit API, just change the groupId. Everything: audio + video + TLS/https codecs combined (no GPL). Android SDK 35, 16 KB page size, security-tracked. By Jokobee -- jokobee.com'
+-                inceptionYear = '2026'
+-                url         = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                licenses {
+-                    license {
+-                        name         = 'GNU Lesser General Public License v3.0'
+-                        url          = 'https://github.com/ffmpegkit-maintained/ffmpeg/blob/main/LICENSE'
+-                        distribution = 'repo'
+-                    }
+-                }
+-                developers {
+-                    developer {
+-                        id   = 'jokobee'
+-                        name = 'Jokobee'
+-                        url  = 'https://www.jokobee.com'
+-                        email = 'contact@jokobee.com'
+-                    }
+-                }
+-                scm {
+-                    url                 = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                    connection          = 'scm:git:git://github.com/ffmpegkit-maintained/ffmpeg.git'
+-                    developerConnection = 'scm:git:ssh://git@github.com/ffmpegkit-maintained/ffmpeg.git'
+-                }
+-            }
+-        }
+-        mavenFullGpl(MavenPublication) {
+-            groupId    = 'dev.ffmpegkit-maintained'
+-            artifactId = 'ffmpeg-kit-full-gpl'
+-            version    = publishVersion
+-            artifact("${projectDir}/prebuilt-aars/ffmpeg-kit-full-gpl.aar") {
+-                extension = 'aar'
+-            }
+-            artifact(tasks.named('fullGplSourcesJar'))
+-            artifact(tasks.named('fullGplJavadocJar'))
+-            pom {
+-                name        = 'FFmpegKit Full GPL — Maintained Drop-in Replacement (ffmpeg-kit for Android, SDK 35, 16 KB)'
+-                description = 'FFmpegKit / ffmpeg-kit, actively maintained. Drop-in replacement for com.arthenica:ffmpeg-kit-full-gpl (Arthenica\'s fork, retired April 2025) -- same com.arthenica.ffmpegkit API, just change the groupId. Everything: audio + video + TLS/https codecs plus GPL encoders (x264/x265/xvidcore/vid.stab). GPL-3.0 -- copyleft applies to your app. Android SDK 35, 16 KB page size, security-tracked. By Jokobee -- jokobee.com'
+-                inceptionYear = '2026'
+-                url         = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                licenses {
+-                    license {
+-                        name         = 'GNU General Public License v3.0'
+-                        url          = 'https://github.com/ffmpegkit-maintained/ffmpeg/blob/main/LICENSE.GPLv3'
+-                        distribution = 'repo'
+-                    }
+-                }
+-                developers {
+-                    developer {
+-                        id   = 'jokobee'
+-                        name = 'Jokobee'
+-                        url  = 'https://www.jokobee.com'
+-                        email = 'contact@jokobee.com'
+-                    }
+-                }
+-                scm {
+-                    url                 = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                    connection          = 'scm:git:git://github.com/ffmpegkit-maintained/ffmpeg.git'
+-                    developerConnection = 'scm:git:ssh://git@github.com/ffmpegkit-maintained/ffmpeg.git'
+-                }
+-            }
+-        }
+-        mavenMinGpl(MavenPublication) {
+-            groupId    = 'dev.ffmpegkit-maintained'
+-            artifactId = 'ffmpeg-kit-min-gpl'
+-            version    = publishVersion
+-            artifact("${projectDir}/prebuilt-aars/ffmpeg-kit-min-gpl.aar") {
+-                extension = 'aar'
+-            }
+-            artifact(tasks.named('minGplSourcesJar'))
+-            artifact(tasks.named('minGplJavadocJar'))
+-            pom {
+-                name        = 'FFmpegKit Min GPL — Maintained Drop-in Replacement (ffmpeg-kit for Android, SDK 35, 16 KB)'
+-                description = 'FFmpegKit / ffmpeg-kit, actively maintained. Drop-in replacement for com.arthenica:ffmpeg-kit-min-gpl (Arthenica\'s fork, retired April 2025) -- same com.arthenica.ffmpegkit API, just change the groupId. GPL video encoders: x264, x265, xvidcore, vid.stab. No audio libs, no TLS. GPL-3.0 -- copyleft applies to your app. Android SDK 35, 16 KB page size, security-tracked. By Jokobee -- jokobee.com'
+-                inceptionYear = '2026'
+-                url         = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                licenses {
+-                    license {
+-                        name         = 'GNU General Public License v3.0'
+-                        url          = 'https://github.com/ffmpegkit-maintained/ffmpeg/blob/main/LICENSE.GPLv3'
+-                        distribution = 'repo'
+-                    }
+-                }
+-                developers {
+-                    developer {
+-                        id   = 'jokobee'
+-                        name = 'Jokobee'
+-                        url  = 'https://www.jokobee.com'
+-                        email = 'contact@jokobee.com'
+-                    }
+-                }
+-                scm {
+-                    url                 = 'https://github.com/ffmpegkit-maintained/ffmpeg'
+-                    connection          = 'scm:git:git://github.com/ffmpegkit-maintained/ffmpeg.git'
+-                    developerConnection = 'scm:git:ssh://git@github.com/ffmpegkit-maintained/ffmpeg.git'
+-                }
+-            }
+-        }
+-    }
+-}
+-
+-signing {
+-    sign(publishing.publications.mavenHttps)
+-    sign(publishing.publications.mavenHttpsGpl)
+-    sign(publishing.publications.mavenMin)
+-    sign(publishing.publications.mavenAudio)
+-    sign(publishing.publications.mavenVideo)
+-    sign(publishing.publications.mavenFull)
+-    sign(publishing.publications.mavenFullGpl)
+-    sign(publishing.publications.mavenMinGpl)
+-}
+-
+-// vanniktech's mavenPublishing{} pom{} block applies to EVERY MavenPublication
+-// via its own afterEvaluate -- register ours after it so ours runs last and
+-// wins (see the matching, already-verified fix in android-6.0-lts's
+-// build.gradle for the full explanation).
+-afterEvaluate {
+-    publishing.publications.mavenHttps.pom {
+-        name = 'FFmpegKit Https — Maintained Drop-in Replacement (ffmpeg-kit for Android, SDK 35, 16 KB)'
+-        description = 'FFmpegKit / ffmpeg-kit, actively maintained. Drop-in replacement for com.arthenica:ffmpeg-kit-https (Arthenica\'s fork, retired April 2025) -- same com.arthenica.ffmpegkit API, just change the groupId. TLS/https:// URL support (gmp+gnutls). Android SDK 35, 16 KB page size, security-tracked. By Jokobee -- jokobee.com'
+-    }
+-    publishing.publications.mavenHttpsGpl.pom {
+-        name = 'FFmpegKit Https GPL — Maintained Drop-in Replacement (ffmpeg-kit for Android, SDK 35, 16 KB)'
+-        description = 'FFmpegKit / ffmpeg-kit, actively maintained. Drop-in replacement for com.arthenica:ffmpeg-kit-https-gpl (Arthenica\'s fork, retired April 2025) -- same com.arthenica.ffmpegkit API, just change the groupId. TLS/https:// URL support (gmp+gnutls) plus GPL encoders (x264/x265/xvidcore/vid.stab). GPL-3.0 -- copyleft applies to your app. Android SDK 35, 16 KB page size, security-tracked. By Jokobee -- jokobee.com'
+-    }
+-    publishing.publications.mavenMin.pom {
+-        name = 'FFmpegKit Min — Maintained Drop-in Replacement (ffmpeg-kit for Android, SDK 35, 16 KB)'
+-        description = 'FFmpegKit / ffmpeg-kit, actively maintained. Drop-in replacement for com.arthenica:ffmpeg-kit-min (Arthenica\'s fork, retired April 2025) -- same com.arthenica.ffmpegkit API, just change the groupId. No external codecs -- Android system MediaCodec only. Android SDK 35, 16 KB page size, security-tracked. By Jokobee -- jokobee.com'
+-    }
+-    publishing.publications.mavenAudio.pom {
+-        name = 'FFmpegKit Audio — Maintained Drop-in Replacement (ffmpeg-kit for Android, SDK 35, 16 KB)'
+-        description = 'FFmpegKit / ffmpeg-kit, actively maintained. Drop-in replacement for com.arthenica:ffmpeg-kit-audio (Arthenica\'s fork, retired April 2025) -- same com.arthenica.ffmpegkit API, just change the groupId. Audio codecs: lame, libilbc, libvorbis, opencore-amr, opus, shine, soxr, speex, twolame, vo-amrwbenc. Android SDK 35, 16 KB page size, security-tracked. By Jokobee -- jokobee.com'
+-    }
+-    publishing.publications.mavenVideo.pom {
+-        name = 'FFmpegKit Video — Maintained Drop-in Replacement (ffmpeg-kit for Android, SDK 35, 16 KB)'
+-        description = 'FFmpegKit / ffmpeg-kit, actively maintained. Drop-in replacement for com.arthenica:ffmpeg-kit-video (Arthenica\'s fork, retired April 2025) -- same com.arthenica.ffmpegkit API, just change the groupId. Video codecs: dav1d, fontconfig, freetype, fribidi, kvazaar, libass, libiconv, libtheora, libvpx, libwebp, snappy, zimg. Android SDK 35, 16 KB page size, security-tracked. By Jokobee -- jokobee.com'
+-    }
+-    publishing.publications.mavenFull.pom {
+-        name = 'FFmpegKit Full — Maintained Drop-in Replacement (ffmpeg-kit for Android, SDK 35, 16 KB)'
+-        description = 'FFmpegKit / ffmpeg-kit, actively maintained. Drop-in replacement for com.arthenica:ffmpeg-kit-full (Arthenica\'s fork, retired April 2025) -- same com.arthenica.ffmpegkit API, just change the groupId. Everything: audio + video + TLS/https codecs combined (no GPL). Android SDK 35, 16 KB page size, security-tracked. By Jokobee -- jokobee.com'
+-    }
+-    publishing.publications.mavenFullGpl.pom {
+-        name = 'FFmpegKit Full GPL — Maintained Drop-in Replacement (ffmpeg-kit for Android, SDK 35, 16 KB)'
+-        description = 'FFmpegKit / ffmpeg-kit, actively maintained. Drop-in replacement for com.arthenica:ffmpeg-kit-full-gpl (Arthenica\'s fork, retired April 2025) -- same com.arthenica.ffmpegkit API, just change the groupId. Everything: audio + video + TLS/https codecs plus GPL encoders (x264/x265/xvidcore/vid.stab). GPL-3.0 -- copyleft applies to your app. Android SDK 35, 16 KB page size, security-tracked. By Jokobee -- jokobee.com'
+-    }
+-    publishing.publications.mavenMinGpl.pom {
+-        name = 'FFmpegKit Min GPL — Maintained Drop-in Replacement (ffmpeg-kit for Android, SDK 35, 16 KB)'
+-        description = 'FFmpegKit / ffmpeg-kit, actively maintained. Drop-in replacement for com.arthenica:ffmpeg-kit-min-gpl (Arthenica\'s fork, retired April 2025) -- same com.arthenica.ffmpegkit API, just change the groupId. GPL video encoders: x264, x265, xvidcore, vid.stab. No audio libs, no TLS. GPL-3.0 -- copyleft applies to your app. Android SDK 35, 16 KB page size, security-tracked. By Jokobee -- jokobee.com'
+-    }
+-    publishing.publications.mavenRedirectKit.pom {
+-        name = 'FFmpegKit Android (alias: ffmpegkit -> ffmpeg)'
+-        description = 'Search alias on Maven Central. Use dev.ffmpegkit-maintained:ffmpeg in your project -- same Android FFmpeg library (ffmpegkit / ffmpeg-kit maintained fork).'
+-    }
+-    publishing.publications.mavenRedirectDash.pom {
+-        name = 'FFmpegKit Android (alias: ffmpeg-kit -> ffmpeg)'
+-        description = 'Search alias on Maven Central. Use dev.ffmpegkit-maintained:ffmpeg in your project -- same Android FFmpeg library (ffmpegkit / ffmpeg-kit maintained fork).'
+-    }
+-
+-    // Every publication below ships a PREBUILT .aar via artifact(file), not a Gradle
+-    // component, so Gradle has no dependency graph to write and the generated POM came
+-    // out with an empty <dependencies>. The library's own build.gradle declares
+-    //     api 'com.arthenica:smart-exception-java:0.2.1'
+-    // but a file artifact cannot carry that, so it never reached Maven Central.
+-    //
+-    // The consequence was measured, not theorised: a consumer resolves the AAR, the
+-    // project COMPILES, and the very first FFmpegKit call dies with
+-    //     NoClassDefFoundError: com/arthenica/smartexception/java/Exceptions
+-    // The error does not name FFmpegKit, so the developer looks at their own code first.
+-    //
+-    // Scope `compile` rather than `runtime` to match the `api` declaration: this is sold
+-    // as a drop-in replacement, and a drop-in must not be stricter than what it replaces.
+-    //
+-    // Not applied to mavenRedirectKit / mavenRedirectDash: those ship no AAR, only the
+-    // alias POM that already points at the real artifact.
+-    ['mavenHttps', 'mavenHttpsGpl', 'mavenMin', 'mavenAudio',
+-     'mavenVideo', 'mavenFull', 'mavenFullGpl', 'mavenMinGpl'].each { pubName ->
+-        def pub = publishing.publications.findByName(pubName)
+-        if (pub != null) {
+-            pub.pom.withXml {
+-                def root = asNode()
+-                def deps = root.dependencies ? root.dependencies[0]
+-                                             : root.appendNode('dependencies')
+-                def already = deps.dependency.find {
+-                    it.artifactId.text() == 'smart-exception-java'
+-                }
+-                if (already == null) {
+-                    def dep = deps.appendNode('dependency')
+-                    dep.appendNode('groupId',    'com.arthenica')
+-                    dep.appendNode('artifactId', 'smart-exception-java')
+-                    dep.appendNode('version',    '0.2.1')
+-                    dep.appendNode('scope',      'compile')
+-                }
++            // ⚠️ The REVISION that produced the binary. The artifacts are LGPL: a user must
++            // be able to get from the binary back to its source. The block named the
++            // repository, never the revision -- so a third party guessed, landed on the paid
++            // tier's workflow, and concluded wrongly (issue #2).
++            //
++            // No default: the tags follow three conventions (bare `7.1.6`, `v8.1.7`,
++            // `v8.1.9-lts-android`). A derived tag would be wrong half the time, and a wrong
++            // tag sends the reader to a revision that is not theirs -- worse than no tag,
++            // because it looks like an answer.
++            //
++            // Pass it when publishing:  -Ppublish.tag=<the exact tag>
++            if (project.findProperty('publish.tag')) {
++                tag = project.findProperty('publish.tag')
+             }
+         }
+     }
+@@ -747,9 +115,82 @@ dependencies {
+     testImplementation 'org.json:json:20230618'
+ }
+ 
+-// --- THIRD-PARTY-NOTICES : bundle automatique dans les assets de l'AAR ---
+-tasks.register("copyThirdPartyNotices", Copy) {
+-    from rootProject.file("../../THIRD-PARTY-NOTICES.txt")
+-    into layout.projectDirectory.dir("src/main/assets")
++// ==========================================================================
++// The revision that built this AAR is WRITTEN INSIDE IT.
++//
++// Measured 2026-12-01: a third party asked for the corresponding source of
++// ffmpeg-kit-full:8.1.7 (LGPL) and proposed building from the tag whose release
++// holds the published AAR. That tag does not build it -- it lacks the libpng
++// safety net, without which the build deadlocks for ever. A release tag says what
++// was RELEASED, not what BUILT it.
++//
++// The POM now carries <scm><tag>, but the paid tiers are sold as .aar FILES, with
++// no POM -- and the GPL variants carry a corresponding-source obligation toward
++// EVERY buyer. For them nothing named the revision: not the release notes, not the
++// POM, not the binary.
++//
++// A CI run gets purged, a branch moves, a POM does not travel with a file that was
++// sold. A revision written into the deliverable follows the deliverable.
++//
++// Lisible a l'execution :
++//   context.assets.open("ffmpeg-kit-build.properties")
++// ==========================================================================
++def ffmpegKitBuildInfoDir = new File(buildDir, "generated/ffmpegkit-build-info")
++
++def ffmpegKitGit = { String... args ->
++    try {
++        def pb = new ProcessBuilder(["git"] + (args as List))
++        pb.directory(project.file("../../.."))   // racine du depot (module = android-X-lts/android/ffmpeg-kit-android-lib)
++        pb.redirectErrorStream(true)
++        def p = pb.start()
++        def out = p.inputStream.getText("UTF-8").trim()
++        p.waitFor()
++        return p.exitValue() == 0 ? out : ""
++    } catch (Exception ignored) {
++        return ""
++    }
++}
++
++tasks.register("writeFfmpegKitBuildInfo") {
++    description = "Ecrit la revision de construction dans les assets de l'AAR"
++    outputs.dir(ffmpegKitBuildInfoDir)
++    outputs.upToDateWhen { false }
++    doLast {
++        def revision = ffmpegKitGit("rev-parse", "HEAD")
++        def dateRev = ffmpegKitGit("log", "-1", "--format=%cI")
++        def propre = ffmpegKitGit("status", "--porcelain").isEmpty()
++
++        // The FFmpeg pin is read from scripts/source.sh, never from a transcribed
++        // constant: a transcribed table is what produced the drift in the first place.
++        def pin = "unavailable"
++        def src = project.file("../../scripts/source.sh")
++        if (src.exists()) {
++            def m = (src.getText("UTF-8") =~ /(?s)\n  ffmpeg\)(.*?)\n\s*;;/)
++            if (m.find()) {
++                def mm = (m.group(1) =~ /SOURCE_ID="([^"]+)"/)
++                if (mm.find()) pin = mm.group(1)
++            }
++        }
++
++        ffmpegKitBuildInfoDir.mkdirs()
++        new File(ffmpegKitBuildInfoDir, "ffmpeg-kit-build.properties").withWriter("UTF-8") { w ->
++            w.write("# Corresponding source for this binary.\n")
++            w.write("# https://github.com/ffmpegkit-maintained/ffmpeg/blob/main/docs/CORRESPONDING-SOURCE.md\n")
++            w.write("repository=https://github.com/ffmpegkit-maintained/ffmpeg\n")
++            w.write("revision=" + (revision ?: "unavailable (built without git metadata)") + "\n")
++            w.write("revision.date=" + (dateRev ?: "unavailable") + "\n")
++            w.write("revision.clean=" + propre + "\n")
++            w.write("lts.line=8.1\n")
++            w.write("version=" + android.defaultConfig.versionName + "\n")
++            w.write("ffmpeg.pin=" + pin + "\n")
++            w.write("ndk.version=" + android.ndkVersion + "\n")
++        }
++    }
++}
++
++android.sourceSets.main.assets.srcDir(ffmpegKitBuildInfoDir)
++tasks.configureEach { t ->
++    if (t.name ==~ /(?i)(merge|package|generate).*assets.*/) {
++        t.dependsOn("writeFfmpegKitBuildInfo")
++    }
+ }
+-tasks.named("preBuild") { dependsOn "copyThirdPartyNotices" }
+
+===== COMPLETE WORKING TREE STATUS =====
+## main...origin/main
+ M android-8.1-lts/android/ffmpeg-kit-android-lib/build.gradle
+?? REVIEW-LOCAL-STATE-20261215.txt
+?? android-8.1-lts/.tmp/
+?? android-8.1-lts/android/jni/Android.mk.before-ndk24-neon-fix-20261210-140728
+?? android-8.1-lts/prebuilt/
+?? android-8.1-lts/scripts/function.sh.before-jobs-limit
+?? android-8.1-lts/scripts/run-android.sh.original
+?? android-8.1-lts/scripts/run-android.sh.patched-snapshot
+?? android-8.1-lts/src/
+
+===== TRACKED CHANGE SUMMARY =====
+ .../android/ffmpeg-kit-android-lib/build.gradle    | 745 +++------------------
+ 1 file changed, 93 insertions(+), 652 deletions(-)

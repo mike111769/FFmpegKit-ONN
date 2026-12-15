@@ -1,0 +1,12 @@
+
+=== 20261210-120230 ===
+CMake invocation: /home/mike/Downloads/TabloSignalToolbox/build/ffmpegkit-maintained/android-8.1-lts/scripts/android/jpeg.sh:6
+CMake invocation: /home/mike/Downloads/TabloSignalToolbox/build/ffmpegkit-maintained/android-8.1-lts/scripts/android/libilbc.sh:10
+CMake invocation: /home/mike/Downloads/TabloSignalToolbox/build/ffmpegkit-maintained/android-8.1-lts/scripts/android/libvidstab.sh:20
+CMake invocation: /home/mike/Downloads/TabloSignalToolbox/build/ffmpegkit-maintained/android-8.1-lts/scripts/android/x265.sh:26
+Tcl CMake wrapper: /home/mike/Downloads/TabloSignalToolbox/build/ffmpegkit-maintained/android-8.1-lts/src/srt/configure
+REPAIRED (CMake invocation flags): /home/mike/Downloads/TabloSignalToolbox/build/ffmpegkit-maintained/android-8.1-lts/scripts/android/jpeg.sh
+REPAIRED (CMake invocation flags): /home/mike/Downloads/TabloSignalToolbox/build/ffmpegkit-maintained/android-8.1-lts/scripts/android/libilbc.sh
+REPAIRED (CMake invocation flags): /home/mike/Downloads/TabloSignalToolbox/build/ffmpegkit-maintained/android-8.1-lts/scripts/android/libvidstab.sh
+REPAIRED (CMake invocation flags): /home/mike/Downloads/TabloSignalToolbox/build/ffmpegkit-maintained/android-8.1-lts/scripts/android/x265.sh
+REPAIRED (Tcl wrapper flags): /home/mike/Downloads/TabloSignalToolbox/build/ffmpegkit-maintained/android-8.1-lts/src/srt/configure

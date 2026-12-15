@@ -2481,10 +2481,16 @@ is_gnu_config_files_up_to_date() {
 }
 
 get_cpu_count() {
+  local detected
   if [ "$(uname)" == "Darwin" ]; then
-    echo $(sysctl -n hw.logicalcpu)
+    detected=$(sysctl -n hw.logicalcpu)
   else
-    echo $(nproc)
+    detected=$(nproc)
+  fi
+  if [ "$detected" -gt 2 ]; then
+    echo 2
+  else
+    echo "$detected"
   fi
 }
 
